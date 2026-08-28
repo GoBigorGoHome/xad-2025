@@ -3,6 +3,7 @@ marp: true
 math: mathjax
 paginate: true
 theme: lecture
+title: 区间DP
 ---
 
 # 区间 DP

@@ -31,7 +31,7 @@ pair<vector<int>,vector<int>> get_primes(int n) {
 // Lucy_Hedgehog’s algorithm
 long long prime_count(long long n) {
     const int k = (int) sqrt(n);
-    vector<long long> v; // n, n/2, n/3, ..., n
+    vector<long long> v; // n, n/2, n/3, ..., n/n
     for (int i = 1; i <= k; i++)
         v.push_back(n / i);
     for (int i = n / (k + 1); i >= 1; i--)
