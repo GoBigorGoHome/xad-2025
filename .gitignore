@@ -12,3 +12,5 @@ tests/
 .wrangler/
 node_modules/
 .cph/
+# agent skills linked from node_modules by pnpm (see pnpm-workspace.yaml)
+.agent/
