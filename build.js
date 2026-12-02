@@ -17,21 +17,48 @@ function getLastUpdated(folder, fileName) {
   }
 }
 
-function hasFileChanged(filePath) {
-  try {
-    // --name-only: just give the filename
-    // HEAD~1 HEAD: compare previous commit with current
-    const result = execSync(`git diff --name-only HEAD~1 HEAD -- ${filePath}`)
-      .toString()
-      .trim();
-    
-    // If result is not empty, the file changed
-    return result.length > 0;
-  } catch (error) {
-    // If this is the first commit or git fails, assume it changed
-    return true; 
+// GitHub Actions exposes the push event payload through GITHUB_EVENT_PATH.
+// Its "before" field is the commit the branch pointed at before the push, so a
+// push with several commits is compared as a whole instead of only its tip.
+function getChangedRange() {
+  const eventPath = process.env.GITHUB_EVENT_PATH;
+  if (eventPath) {
+    try {
+      const event = JSON.parse(fs.readFileSync(eventPath, 'utf-8'));
+      if (event.before) {
+        // An all-zero "before" means the branch did not exist before this push.
+        return /^0+$/.test(event.before) ? null : `${event.before}..HEAD`;
+      }
+    } catch (e) {
+      // Fall through to the local default below.
+    }
   }
+  return 'HEAD~1..HEAD';
 }
+
+// Paths changed by this build's source range, or null when the range cannot be
+// determined and every deck has to be rebuilt.
+const changedFiles = (() => {
+  const range = getChangedRange();
+  if (!range) return null;
+  try {
+    const output = execSync(`git diff --name-only -z ${range}`, { encoding: 'utf-8' });
+    return output.split('\0').filter(Boolean);
+  } catch (e) {
+    return null;
+  }
+})();
+
+function hasFileChanged(filePath) {
+  if (changedFiles === null) return true;
+  const relativePath = path.relative(projectsDir, filePath).split(path.sep).join('/');
+  return changedFiles.includes(relativePath);
+}
+
+// Dependency, build-script, workspace or global stylesheet changes affect every deck.
+const globalChanged = changedFiles === null
+  || changedFiles.some(file => file === 'package.json' || file === 'pnpm-lock.yaml' || file === 'pnpm-workspace.yaml' || file === 'build.js')
+  || changedFiles.some(file => file.endsWith('.css') && !file.includes('/'));
 
 function copyImagesRecursive(src, dest, filter) {
   if (!fs.existsSync(src)) return;
@@ -76,19 +103,6 @@ function getFolders() {
 
 // The build process
 
-// Check if any CSS file in the root folder changed
-const cssChanged = (() => {
-  try {
-    const changedFiles = execSync('git diff --name-only HEAD~1 HEAD')
-      .toString()
-      .split('\n');
-
-    // Look for any .css file that is in the root (no slashes in path)
-    return changedFiles.some(file => file.endsWith('.css') && !file.includes('/'));
-  } catch (e) {
-    return true; // Force build if git fails
-  }
-})();
 
 if (!fs.existsSync(distDir)) {
   fs.mkdirSync(distDir);
@@ -117,7 +131,7 @@ folders.forEach(folder => {
   // Check if output file exists and actually has content (> 0 bytes)
   const isOutputValid = fs.existsSync(outputHtml) && fs.statSync(outputHtml).size > 0;
   // Build if valid output is missing OR source file changed
-  const needsBuild = !isOutputValid || hasFileChanged(slidesPath) || cssChanged;
+  const needsBuild = !isOutputValid || hasFileChanged(slidesPath) || globalChanged;
   if (needsBuild) {
     console.log(`\n🚀 Building ${isMarp ? '[Marp]' : '[Slidev]'}: ${displayTitle}`);
     fs.mkdirSync(distSubDir, { recursive: true });
