@@ -1,2 +1,12 @@
 packages:
   - 'lec*'
+allowBuilds:
+  esbuild: false
+  sharp: false
+  workerd: false
+permissions:
+  '@slidev/cli':
+    skills: true
+skills:
+  dirs:
+    - .agent/skills
