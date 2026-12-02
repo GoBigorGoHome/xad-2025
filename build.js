@@ -113,7 +113,12 @@ folders.forEach(folder => {
   const displayTitle = titleMatch ? titleMatch[1] : folder.replace(/-/g, ' ');
   const updatedDate = getLastUpdated(projectPath, 'slides.md');
 
-  if (!fs.existsSync(distSubDir) || hasFileChanged(slidesPath) || cssChanged) {
+  const outputHtml = path.join(distSubDir, 'index.html');
+  // Check if output file exists and actually has content (> 0 bytes)
+  const isOutputValid = fs.existsSync(outputHtml) && fs.statSync(outputHtml).size > 0;
+  // Build if valid output is missing OR source file changed
+  const needsBuild = !isOutputValid || hasFileChanged(slidesPath) || cssChanged;
+  if (needsBuild) {
     console.log(`\n🚀 Building ${isMarp ? '[Marp]' : '[Slidev]'}: ${displayTitle}`);
     fs.mkdirSync(distSubDir, { recursive: true });
 
