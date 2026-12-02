@@ -1,6 +1,6 @@
 ---
 # try also 'default' to start simple
-theme: seriph
+theme: default
 # random image from a curated Unsplash collection by Anthony
 # like them? see https://unsplash.com/collections/94734566/slidev
 # some information about your slides (markdown enabled)
@@ -176,12 +176,9 @@ $$
 
 
 ---
-layout: section
----
 
 # 实用的容斥原理
 
--
 我们考虑的 $S$ 是一些**性质**的集合；对于 $S$ 里每一条性质，一个给定的集合 $A$ 里每个**元素**可能具有也可能不具有这条性质。取一个**权值**函数 $w: A\to \mathbb{R}$。
 
 对于子集 $T\subseteq S$，令 $f_=(T)$ 为集合 $A$ 里**恰好**具有 $T$ 里每一条性质的元素的权值之和，令 $f_{\ge}(T)$ 为 $A$ 里**至少**具有 $T$ 里每一条性质的元素的权值之和。显然
